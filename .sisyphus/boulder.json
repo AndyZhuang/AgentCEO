@@ -1,0 +1,21 @@
+{
+  "plans": {
+    "mvp": {
+      "path": "/home/andy/AgentCEO/.sisyphus/plans/agentceo-mvp.md",
+      "status": "completed",
+      "started_at": "2026-03-13T03:58:46.639Z",
+      "completed_at": "2026-03-14T08:30:00.000Z",
+      "session_ids": ["ses_31b91ba39ffeLFc97WWHSaByBe"],
+      "agent": "atlas"
+    },
+    "phase2": {
+      "path": "/home/andy/AgentCEO/.sisyphus/plans/agentceo-phase2.md",
+      "status": "pending",
+      "started_at": null,
+      "session_ids": [],
+      "agent": null
+    }
+  },
+  "active_plan": null,
+  "last_session": "ses_31b91ba39ffeLFc97WWHSaByBe"
+}

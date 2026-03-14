@@ -1,65 +1,77 @@
-import Image from "next/image";
+import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <main className="min-h-screen bg-[#0a0a0a] relative overflow-hidden">
+      {/* Background grid pattern */}
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(0,212,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(0,212,255,0.03)_1px,transparent_1px)] bg-[size:64px_64px]" />
+      
+      {/* Gradient orbs for depth */}
+      <div className="absolute top-1/3 left-1/3 w-[500px] h-[500px] bg-[#00d4ff]/10 rounded-full blur-[150px] pointer-events-none" />
+      <div className="absolute bottom-1/3 right-1/3 w-[400px] h-[400px] bg-[#00ffea]/5 rounded-full blur-[128px] pointer-events-none" />
+
+      {/* Content */}
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 sm:py-32">
+        <div className="flex flex-col items-center text-center">
+          {/* Status indicator */}
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-2 h-2 rounded-full bg-[#00d4ff] shadow-[0_0_10px_#00d4ff] animate-pulse" />
+            <span className="text-xs font-mono text-zinc-500 tracking-widest uppercase">
+              Platform Online
+            </span>
+          </div>
+
+          {/* Main heading */}
+          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight mb-6">
+            <span className="text-white">Agent</span>
+            <span className="text-[#00d4ff]">CEO</span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+
+          {/* Subtitle */}
+          <p className="text-xl sm:text-2xl text-zinc-400 max-w-2xl mb-12 leading-relaxed">
+            Orchestrate AI agents with precision. 
+            <span className="text-white"> Build</span>, 
+            <span className="text-white"> deploy</span>, and 
+            <span className="text-white"> scale</span> your autonomous workforce.
           </p>
+
+          {/* CTA Buttons */}
+          <div className="flex flex-col sm:flex-row gap-4">
+            <Link
+              href="/dashboard"
+              className="group relative px-8 py-4 bg-[#00d4ff] text-[#0a0a0a] font-semibold rounded-lg overflow-hidden transition-all duration-300 hover:shadow-[0_0_30px_rgba(0,212,255,0.5)]"
+            >
+              <span className="relative z-10">Launch Dashboard</span>
+              <div className="absolute inset-0 bg-[#00ffea] transform translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
+            </Link>
+            <Link
+              href="/pricing"
+              className="px-8 py-4 border border-[#1a1a1a] text-white font-semibold rounded-lg hover:border-[#00d4ff]/50 hover:bg-[#00d4ff]/5 transition-all duration-300"
+            >
+              View Pricing
+            </Link>
+          </div>
+
+          {/* Feature highlights */}
+          <div className="mt-20 grid grid-cols-1 sm:grid-cols-3 gap-8 w-full max-w-3xl">
+            <div className="text-center">
+              <div className="text-3xl font-bold text-[#00d4ff] mb-2">∞</div>
+              <div className="text-sm text-zinc-500 font-mono tracking-wider uppercase">Scalable</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-[#00d4ff] mb-2">&lt;1ms</div>
+              <div className="text-sm text-zinc-500 font-mono tracking-wider uppercase">Response</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-[#00d4ff] mb-2">24/7</div>
+              <div className="text-sm text-zinc-500 font-mono tracking-wider uppercase">Uptime</div>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </div>
+
+      {/* Bottom gradient fade */}
+      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#0a0a0a] to-transparent pointer-events-none" />
+    </main>
   );
 }

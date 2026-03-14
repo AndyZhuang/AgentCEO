@@ -1,0 +1,72 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Basic models for AgentCEO MVP
+
+model Tenant {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  users         User[]
+  websites      Website[]
+  subscriptions Subscription[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String?
+  role         String   @default("user") // user, admin
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  tenantId String?
+  tenant   Tenant? @relation(fields: [tenantId], references: [id])
+}
+
+model Website {
+  id          String   @id @default(cuid())
+  prompt      String
+  status      String   @default("draft") // draft, generating, generated, deploying, deployed, failed
+  subdomain   String?
+  content     Json?   // Generated content from AI
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  tenantId String
+  tenant   Tenant  @relation(fields: [tenantId], references: [id])
+  
+  // Analytics
+  pageViewCount Int @default(0)
+}
+
+model Subscription {
+  id               String    @id @default(cuid())
+  stripeCustomerId String? @unique
+  stripePriceId    String?
+  status           String    @default("inactive") // active, canceled, past_due
+  currentPeriodEnd DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  // Relations
+  tenantId String
+  tenant   Tenant  @relation(fields: [tenantId], references: [id])
+}
