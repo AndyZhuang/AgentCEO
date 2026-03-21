@@ -54,9 +54,9 @@ export async function GET(_request: NextRequest) {
     // Calculate total page views
     const totalPageViews = websites.reduce((sum, w) => sum + w.pageViewCount, 0);
 
-    // Get subscription details if paid
+    // Get subscription details if not FREE tier
     let subscriptionDetails = null;
-    if (tierInfo.tier === "PAID") {
+    if (tierInfo.tier !== "FREE") {
       const subscription = await prisma.subscription.findFirst({
         where: { tenantId, status: "active" },
         select: {

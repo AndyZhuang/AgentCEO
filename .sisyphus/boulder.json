@@ -10,12 +10,12 @@
     },
     "phase2": {
       "path": "/home/andy/AgentCEO/.sisyphus/plans/agentceo-phase2.md",
-      "status": "pending",
-      "started_at": null,
-      "session_ids": [],
-      "agent": null
+      "status": "in_progress",
+      "started_at": "2026-03-14T01:20:00.000Z",
+      "session_ids": ["ses_3165e95dbffeNHh5lLnUb3HmL0"],
+      "agent": "atlas"
     }
   },
-  "active_plan": null,
-  "last_session": "ses_31b91ba39ffeLFc97WWHSaByBe"
+  "active_plan": "/home/andy/AgentCEO/.sisyphus/plans/agentceo-phase2.md",
+  "last_session": "ses_3165e95dbffeNHh5lLnUb3HmL0"
 }

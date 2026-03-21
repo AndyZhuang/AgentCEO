@@ -3,20 +3,48 @@
 
 import { prisma } from '../db';
 import type { Subscription } from '@prisma/client';
+import { getTierFromPriceId } from '../stripe/client';
 
-// Tier definitions
+// LLM Provider IDs available in the system
+export type LLMProviderId = 'openai' | 'claude' | 'alibaba' | 'minimax' | 'google';
+
+// Tier definitions with 4-tier structure
 export const TIER_LIMITS = {
   FREE: {
     name: 'Free',
     price: 0,
     maxWebsites: 1,
-    features: ['1 website generation', 'Basic templates'],
+    features: ['1 website', 'Basic templates', 'OpenAI only'],
+    llmProviders: ['openai'] as LLMProviderId[],
+    emailAgent: false,
+    customDomain: false,
   },
-  PAID: {
+  BASIC: {
+    name: 'Basic',
+    price: 19,
+    maxWebsites: 5,
+    features: ['5 websites', 'All templates', 'OpenAI + Claude', 'Email support'],
+    llmProviders: ['openai', 'claude'] as LLMProviderId[],
+    emailAgent: false,
+    customDomain: false,
+  },
+  PRO: {
     name: 'Pro',
     price: 49,
-    maxWebsites: Infinity, // Unlimited
-    features: ['Unlimited website generations', 'Premium templates', 'Priority support'],
+    maxWebsites: 20,
+    features: ['20 websites', 'All templates', 'All LLM providers', 'AI Email Agent', 'Priority support'],
+    llmProviders: ['openai', 'claude', 'alibaba', 'minimax', 'google'] as LLMProviderId[],
+    emailAgent: true,
+    customDomain: false,
+  },
+  ENTERPRISE: {
+    name: 'Enterprise',
+    price: 199,
+    maxWebsites: Infinity,
+    features: ['Unlimited websites', 'All features', 'Custom integrations', 'Dedicated support'],
+    llmProviders: ['openai', 'claude', 'alibaba', 'minimax', 'google'] as LLMProviderId[],
+    emailAgent: true,
+    customDomain: true,
   },
 } as const;
 
@@ -28,6 +56,9 @@ export interface TierInfo {
   price: number;
   maxWebsites: number;
   features: string[];
+  llmProviders: LLMProviderId[];
+  emailAgent: boolean;
+  customDomain?: boolean;
 }
 
 export interface GenerationLimitResult {
@@ -53,7 +84,7 @@ export class LimitExceededError extends Error {
 
 /**
  * Get the subscription tier for a tenant
- * Returns 'PAID' if subscription is active, 'FREE' otherwise
+ * Returns the appropriate tier based on subscription status
  */
 export async function getSubscriptionTier(tenantId: string): Promise<TierInfo> {
   const subscription = await prisma.subscription.findFirst({
@@ -61,19 +92,28 @@ export async function getSubscriptionTier(tenantId: string): Promise<TierInfo> {
       tenantId,
       status: 'active',
       currentPeriodEnd: {
-        gte: new Date(), // Subscription hasn't expired
+        gte: new Date(),
       },
     },
   });
 
-  // If active subscription exists, return PAID tier
   if (subscription && subscription.status === 'active') {
+    // Determine tier from Stripe price ID
+    const tierName = subscription.stripePriceId 
+      ? getTierFromPriceId(subscription.stripePriceId)
+      : 'PRO'; // Default to PRO if price ID not found
+    
+    const tierConfig = TIER_LIMITS[tierName];
+
     return {
-      tier: 'PAID',
-      name: TIER_LIMITS.PAID.name,
-      price: TIER_LIMITS.PAID.price,
-      maxWebsites: TIER_LIMITS.PAID.maxWebsites,
-      features: [...TIER_LIMITS.PAID.features],
+      tier: tierName,
+      name: tierConfig.name,
+      price: tierConfig.price,
+      maxWebsites: tierConfig.maxWebsites,
+      features: [...tierConfig.features],
+      llmProviders: [...tierConfig.llmProviders],
+      emailAgent: tierConfig.emailAgent,
+      customDomain: tierConfig.customDomain,
     };
   }
 
@@ -84,6 +124,9 @@ export async function getSubscriptionTier(tenantId: string): Promise<TierInfo> {
     price: TIER_LIMITS.FREE.price,
     maxWebsites: TIER_LIMITS.FREE.maxWebsites,
     features: [...TIER_LIMITS.FREE.features],
+    llmProviders: [...TIER_LIMITS.FREE.llmProviders],
+    emailAgent: TIER_LIMITS.FREE.emailAgent,
+    customDomain: TIER_LIMITS.FREE.customDomain || false,
   };
 }
 
@@ -141,11 +184,45 @@ export async function enforceLimits(tenantId: string): Promise<void> {
 }
 
 /**
- * Check if tenant has an active paid subscription
+ * Check if tenant has an active paid subscription (BASIC, PRO or ENTERPRISE)
  */
 export async function hasActiveSubscription(tenantId: string): Promise<boolean> {
   const tier = await getSubscriptionTier(tenantId);
-  return tier.tier === 'PAID';
+  return tier.tier === 'PRO' || tier.tier === 'ENTERPRISE' || tier.tier === 'BASIC';
+}
+
+/**
+ * Check if tier has access to a specific LLM provider
+ * @param tier - The tier name to check
+ * @param providerId - The LLM provider ID to check access for
+ * @returns true if the tier has access to the provider
+ */
+export function hasLLMAccess(tier: TierName, providerId: LLMProviderId): boolean {
+  const tierConfig = TIER_LIMITS[tier];
+  return tierConfig.llmProviders.includes(providerId);
+}
+
+/**
+ * Check if tier has AI Email Agent access
+ * @param tier - The tier name to check
+ * @returns true if the tier includes AI Email Agent
+ */
+export function hasEmailAgentAccess(tier: TierName): boolean {
+  const tierConfig = TIER_LIMITS[tier];
+  return tierConfig.emailAgent;
+}
+
+/**
+ * Get tier by price
+ * Maps a subscription price to the corresponding tier name
+ * @param price - The subscription price
+ * @returns The corresponding TierName
+ */
+export function getTierByPrice(price: number): TierName {
+  if (price >= 199) return 'ENTERPRISE';
+  if (price >= 49) return 'PRO';
+  if (price >= 19) return 'BASIC';
+  return 'FREE';
 }
 
 /**

@@ -1,11 +1,19 @@
 // Registration endpoint
 // Creates tenant if not exists, creates user linked to tenant
+// Rate limited: 5 requests per minute per IP
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
+import { checkRegistrationRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
+  // Check rate limit first
+  const rateLimit = checkRegistrationRateLimit(request);
+  if (!rateLimit.allowed) {
+    return rateLimit.response;
+  }
+
   try {
     const body = await request.json();
     const { email, password, name, subdomain } = body;

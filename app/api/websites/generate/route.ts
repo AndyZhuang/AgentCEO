@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import { generateWebsite, type GenerationOptions } from "@/lib/ai/generator";
+import { checkGenerateRateLimit } from "@/lib/rate-limit";
 
+// Rate limited: 10 requests per minute per IP/tenant
 export async function POST(request: Request) {
+  // Check rate limit first
+  const rateLimit = checkGenerateRateLimit(request);
+  if (!rateLimit.allowed) {
+    return rateLimit.response;
+  }
+
   try {
     const body = await request.json();
     const { prompt, options } = body as {

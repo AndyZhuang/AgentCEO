@@ -69,10 +69,16 @@ export async function POST(request: NextRequest) {
 }
 
 // Helper to get current period end from subscription
+// Uses subscription item's current_period_end as fallback
 function getCurrentPeriodEnd(subscription: Stripe.Subscription): Date | null {
+  // Try to get from subscription item first
   const item = subscription.items.data[0];
-  if (!item) return null;
-  const periodEnd = (item as unknown as { current_period_end?: number }).current_period_end;
+  if (item && 'current_period_end' in item) {
+    const periodEnd = (item as { current_period_end: number }).current_period_end;
+    return periodEnd ? new Date(periodEnd * 1000) : null;
+  }
+  // Fallback: cast subscription to access current_period_end
+  const periodEnd = (subscription as unknown as { current_period_end?: number }).current_period_end;
   return periodEnd ? new Date(periodEnd * 1000) : null;
 }
 
@@ -112,7 +118,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   console.log(`Checkout completed for tenant ${tenantId}, subscription ${subscriptionId}`);
 }
 
-// Handle subscription updates (plan changes, payment status)
+// Handle subscription updates (plan changes, payment status, scheduled cancellations)
 async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   const customerId = subscription.customer as string;
   const tenantId = subscription.metadata?.tenantId;
@@ -122,18 +128,26 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
     return;
   }
 
+  const status = mapStripeStatus(subscription.status);
+  if (subscription.cancel_at_period_end && subscription.status === 'active') {
+    // Subscription is scheduled for cancellation at period end
+    console.log(`Subscription scheduled for cancellation at period end for tenant ${tenantId}`);
+  }
+
   await prisma.subscription.update({
     where: {
       stripeCustomerId: customerId,
     },
     data: {
       stripePriceId: subscription.items.data[0]?.price.id,
-      status: mapStripeStatus(subscription.status),
+      status,
       currentPeriodEnd: getCurrentPeriodEnd(subscription),
     },
   });
 
-  console.log(`Subscription updated for tenant ${tenantId}, status: ${subscription.status}`);
+  // Log plan changes
+  const priceId = subscription.items.data[0]?.price.id;
+  console.log(`Subscription updated for tenant ${tenantId}, status: ${subscription.status}, priceId: ${priceId}, cancelAtPeriodEnd: ${subscription.cancel_at_period_end}`);
 }
 
 // Handle subscription cancellation/deletion

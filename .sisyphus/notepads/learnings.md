@@ -502,3 +502,215 @@ npx playwright test              # Run all tests
 npx playwright test --reporter=list  # List reporter
 npx playwright test --ui         # Interactive UI mode
 ```
+
+
+---
+
+## Task: API Rate Limiting Implementation
+
+### Rate Limiting Patterns
+
+1. **Sliding Window Algorithm**
+   - Store timestamps of each request in an array
+   - Filter out expired timestamps on each check
+   - More accurate than fixed window (no burst at boundaries)
+   - Memory efficient with periodic cleanup
+
+2. **Rate Limit Key Generation**
+   - IP-based: Extract from x-forwarded-for, x-real-ip, or cf-connecting-ip headers
+   - Tenant-based: Combine IP with tenant ID for per-tenant limits
+   - Use key prefixes for namespacing different endpoints
+
+3. **Standard Rate Limit Headers**
+   - `X-RateLimit-Limit`: Maximum requests allowed
+   - `X-RateLimit-Remaining`: Requests left in current window
+   - `X-RateLimit-Reset`: Unix timestamp when limit resets
+   - `Retry-After`: Seconds until retry (for 429 responses)
+
+4. **429 Response Structure**
+   - Status code: 429 Too Many Requests
+   - Include error message with retry time
+   - Add all rate limit headers for client awareness
+   - JSON body with structured error info
+
+5. **Convenience Functions Pattern**
+   - Create endpoint-specific check functions (e.g., `checkRegistrationRateLimit`)
+   - Return discriminated union: `{ allowed: true; headers } | { allowed: false; response }`
+   - Makes route handler code clean and type-safe
+
+6. **Predefined Configurations**
+   - Export `RATE_LIMITS` object with common configurations
+   - Registration: 5 req/min (strict, prevents abuse)
+   - Generation: 10 req/min (AI is expensive)
+   - Checkout: 10 req/min (prevent Stripe API abuse)
+
+### Files Created
+- `lib/rate-limit/memory.ts` - In-memory rate limiter with sliding window
+- `lib/rate-limit/index.ts` - Utilities, headers, and convenience functions
+
+### Key Functions
+- `memoryRateLimiter.check(key, config)` - Check and increment rate limit
+- `getClientIp(request)` - Extract client IP from various headers
+- `generateRateLimitKey(request, options)` - Create composite key
+- `createRateLimitResponse(result)` - Generate 429 response
+- `checkRegistrationRateLimit(request)` - Registration endpoint helper
+- `checkGenerateRateLimit(request)` - Generation endpoint helper
+- `checkCheckoutRateLimit(request)` - Checkout endpoint helper
+
+### Applied To
+- `/api/auth/register` - 5 requests per minute per IP
+- `/api/websites/generate` - 10 requests per minute per IP/tenant
+- `/api/stripe/create-checkout` - 10 requests per minute per IP/tenant
+
+### Security Considerations
+- In-memory implementation suitable for single-instance deployments
+- For multi-instance, consider Redis-backed rate limiter
+- IP spoofing possible without proper proxy configuration
+- Consider user-based limiting for authenticated routes
+
+
+
+---
+
+## Task: Email Inbox UI Page
+
+### Gmail API Integration Patterns
+
+1. **Email Data Structure Handling**
+   - Gmail API returns base64-encoded body data
+   - Use `atob()` with URL-safe character replacement (`-` → `+`, `_` → `/`)
+   - Parse headers array to extract From, Subject, Date fields
+   - Handle multipart messages (text/plain vs text/html)
+
+2. **Email List vs Detail Fetching**
+   - List endpoint returns minimal data (id, threadId only)
+   - Must fetch each message individually for full details
+   - Use `Promise.all()` for parallel fetching (limit to 10 for performance)
+   - Consider pagination with `nextPageToken`
+
+3. **Connection Status Management**
+   - Check `/api/gmail/status` before fetching emails
+   - Handle three states: not configured, not connected, connected
+   - Show appropriate UI for each state (connect button vs inbox)
+
+4. **Responsive Email Client Layout**
+   - 3-column layout: email list (4 cols), detail (5 cols), AI panel (3 cols)
+   - Mobile: stack panels, show/hide based on selection
+   - Use `isMobileListVisible` state for mobile navigation
+
+5. **AI Reply Suggestion Pattern**
+   - Mock suggestions with different tones (Professional, Friendly, Concise)
+   - Panel slides in from right on desktop
+   - Each suggestion shows tone label and preview text
+   - Click to populate reply textarea
+
+6. **Email Parsing Utilities**
+   - `parseHeaders()` - Extract From/Subject/Date from headers array
+   - `decodeBase64()` - Handle Gmail's URL-safe base64 encoding
+   - `formatDate()` - Smart date formatting (time, yesterday, weekday, date)
+   - Handle "Name <email@example.com>" format for sender display
+
+7. **Unread Email Indicators**
+   - Check `labelIds` array for "UNREAD" label
+   - Visual indicators: bold text, cyan dot, colored avatar
+   - Different styling for read vs unread emails
+
+### Files Created
+- `app/dashboard/email-inbox/page.tsx` - Full email inbox UI
+
+### Key Features
+- Email list with sender avatar, subject, snippet, date
+- Email detail panel with reply functionality
+- AI reply suggestions panel (mock implementation)
+- Connect Gmail button for unconnected users
+- Refresh button to reload emails
+- Responsive 3-column layout
+- Dark theme matching app aesthetic (#0a0a0a, cyan accents)
+- Loading skeletons for better UX
+- Error handling with inline messages
+
+### API Endpoints Used
+- `GET /api/gmail/status` - Check connection status
+- `GET /api/gmail/messages` - List emails
+- `GET /api/gmail/messages/[id]` - Get email details
+- `GET /api/gmail/oauth` - Start OAuth flow
+
+### UI Components
+- `ConnectGmailPrompt` - Shown when Gmail not connected
+- `EmailListItemComponent` - Individual email in list
+- `EmailDetailPanel` - Full email view with reply
+- `AIReplyPanel` - AI-generated reply suggestions
+- `LoadingSkeleton` - Animated loading placeholders
+
+
+---
+
+## Task: AI Email Analysis Engine
+
+### Email Analysis Patterns
+
+1. **Intent Classification System**
+   - Define clear intent categories: inquiry, complaint, support, sales, feedback, partnership, other
+   - Use lower temperature (0.3) for more consistent classification
+   - Include confidence score for each classification
+   - Support multi-language detection
+
+2. **Structured Information Extraction**
+   - Extract topics, questions, action items as arrays
+   - Optional fields for products, dates, amounts, contact info
+   - Use JSON schema for AI output validation
+   - Handle missing/null fields gracefully
+
+3. **Priority and Sentiment Analysis**
+   - Priority levels: high (urgent, complaints), medium (standard), low (feedback)
+   - Sentiment: positive, neutral, negative, urgent
+   - Combine with intent for smart routing
+   - `isUrgent()` helper checks priority + sentiment
+
+4. **Thread Context Support**
+   - Include previous emails in thread for better context
+   - Optional `includeThreadContext` flag in options
+   - Thread messages formatted with index and sender
+
+5. **Reply Generation with Multiple Tones**
+   - Three tones: professional, friendly, concise
+   - Each tone has specific instructions in system prompt
+   - Generate all requested tones in single API call
+   - Fallback suggestions when AI fails
+
+6. **API Design for Email Analysis**
+   - Single endpoint for analysis + reply generation
+   - `generateReplies` flag to optionally skip reply generation
+   - `replyTones` array to customize which tones to generate
+   - Rate limiting using existing `checkGenerateRateLimit`
+
+### Files Created
+- `lib/ai/email-agent/analyzer.ts` - Email content analysis
+- `lib/ai/email-agent/reply-generator.ts` - AI reply generation
+- `lib/ai/email-agent/index.ts` - Module exports
+- `app/api/email/analyze/route.ts` - API endpoint
+
+### Key Functions
+- `analyzeEmail(email, options)` - Full email analysis
+- `analyzeEmailBatch(emails, options)` - Batch processing
+- `classifyIntent(email, options)` - Quick intent classification
+- `extractActionItems(email, options)` - Extract action items only
+- `generateReplySuggestions(email, analysis, options)` - Generate multiple reply tones
+- `generateSingleReply(email, analysis, tone, options)` - Single tone reply
+- `generateQuickReply(email, tone, options)` - Fast reply without full analysis
+
+### API Usage
+```bash
+curl -X POST http://localhost:3000/api/email/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": {
+      "subject": "Question about pricing",
+      "body": "Hi, I would like to know more about your Pro plan pricing.",
+      "from": "john@example.com",
+      "senderName": "John Doe"
+    },
+    "generateReplies": true,
+    "replyTones": ["professional", "friendly"]
+  }'
+```

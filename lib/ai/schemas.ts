@@ -186,16 +186,83 @@ export const contactSchema = z.object({
 export type ContactSchemaType = z.infer<typeof contactSchema>;
 
 // ============================================================================
+// Pricing Template Schema
+// ============================================================================
+
+const pricingTierSchema = z.object({
+  name: z.string().min(1).max(50),
+  price: z.number().min(0),
+  features: z.array(z.string()).min(1).max(10),
+  ctaText: z.string().max(50).optional(),
+  ctaLink: z.string().max(200).optional(),
+  highlighted: z.boolean().optional(),
+  badge: z.string().max(30).optional(),
+});
+
+export const pricingSchema = z.object({
+  title: z.string().max(100).optional(),
+  subtitle: z.string().max(200).optional(),
+  tiers: z.array(pricingTierSchema).min(1).max(4),
+  showYearlyToggle: z.boolean().optional(),
+  yearlyDiscount: z.number().min(0).max(0.5).optional(),
+  accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+});
+
+export type PricingSchemaType = z.infer<typeof pricingSchema>;
+
+// ============================================================================
+// FAQ Template Schema
+// ============================================================================
+
+const faqItemSchema = z.object({
+  question: z.string().min(1).max(200),
+  answer: z.string().min(1).max(1000),
+});
+
+export const faqSchema = z.object({
+  title: z.string().max(100).optional(),
+  subtitle: z.string().max(200).optional(),
+  items: z.array(faqItemSchema).min(1).max(20),
+  columns: z.union([z.literal(1), z.literal(2)]).optional(),
+  accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+});
+
+export type FAQSchemaType = z.infer<typeof faqSchema>;
+
+// ============================================================================
+// Testimonials Template Schema
+// ============================================================================
+
+const testimonialSchema = z.object({
+  quote: z.string().min(1).max(500),
+  author: z.string().min(1).max(100),
+  role: z.string().max(50).optional(),
+  company: z.string().max(100).optional(),
+  avatar: z.string().url().optional(),
+  rating: z.number().min(1).max(5).optional(),
+});
+
+export const testimonialsSchema = z.object({
+  title: z.string().max(100).optional(),
+  subtitle: z.string().max(200).optional(),
+  testimonials: z.array(testimonialSchema).min(1).max(6),
+  variant: z.enum(["cards", "carousel"]).optional(),
+  accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+});
+
+export type TestimonialsSchemaType = z.infer<typeof testimonialsSchema>;
+
+// ============================================================================
 // Combined Schema for Full Page Generation
 // ============================================================================
 
-/**
- * Schema for a complete website page with multiple sections
- */
 export const pageSchema = z.object({
   hero: heroSchema.optional(),
   features: featuresSchema.optional(),
   contact: contactSchema.optional(),
+  pricing: pricingSchema.optional(),
+  faq: faqSchema.optional(),
+  testimonials: testimonialsSchema.optional(),
 });
 
 export type PageSchemaType = z.infer<typeof pageSchema>;
@@ -204,20 +271,17 @@ export type PageSchemaType = z.infer<typeof pageSchema>;
 // Schema Registry for Dynamic Lookup
 // ============================================================================
 
-/**
- * Map of template names to their Zod schemas
- */
 export const templateSchemas = {
   hero: heroSchema,
   features: featuresSchema,
   contact: contactSchema,
+  pricing: pricingSchema,
+  faq: faqSchema,
+  testimonials: testimonialsSchema,
 } as const;
 
 export type TemplateName = keyof typeof templateSchemas;
 
-/**
- * Get schema by template name
- */
 export function getSchema(name: TemplateName) {
   return templateSchemas[name];
 }

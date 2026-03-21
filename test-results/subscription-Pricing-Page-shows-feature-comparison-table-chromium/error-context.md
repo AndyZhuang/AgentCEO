@@ -1,0 +1,61 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e6] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e7]:
+      - img [ref=e8]
+    - generic [ref=e11]:
+      - button "Open issues overlay" [ref=e12]:
+        - generic [ref=e13]:
+          - generic [ref=e14]: "6"
+          - generic [ref=e15]: "7"
+        - generic [ref=e16]:
+          - text: Issue
+          - generic [ref=e17]: s
+      - button "Collapse issues badge" [ref=e18]:
+        - img [ref=e19]
+  - navigation [ref=e21]:
+    - generic [ref=e23]:
+      - link "AgentCEO" [ref=e24] [cursor=pointer]:
+        - /url: /
+        - generic [ref=e25]: AgentCEO
+      - generic [ref=e26]:
+        - link "Home" [ref=e27] [cursor=pointer]:
+          - /url: /
+          - text: Home
+        - link "Dashboard" [ref=e29] [cursor=pointer]:
+          - /url: /dashboard
+          - text: Dashboard
+        - link "Pricing" [ref=e31] [cursor=pointer]:
+          - /url: /pricing
+          - text: Pricing
+  - navigation [ref=e35]:
+    - generic [ref=e37]:
+      - link "AgentCEO" [ref=e38] [cursor=pointer]:
+        - /url: /
+        - generic [ref=e39]: AgentCEO
+      - generic [ref=e40]:
+        - link "Home" [ref=e41] [cursor=pointer]:
+          - /url: /
+          - text: Home
+        - link "Dashboard" [ref=e43] [cursor=pointer]:
+          - /url: /dashboard
+          - text: Dashboard
+        - link "Pricing" [ref=e45] [cursor=pointer]:
+          - /url: /pricing
+          - text: Pricing
+  - main [ref=e49]:
+    - generic [ref=e51]:
+      - img [ref=e53]
+      - heading "Something went wrong" [level=1] [ref=e55]
+      - paragraph [ref=e56]: We encountered an unexpected error. Please try again or refresh the page.
+      - generic [ref=e57]:
+        - paragraph [ref=e58]: "Error Details:"
+        - paragraph [ref=e59]: STRIPE_SECRET_KEY is required in environment variables
+      - generic [ref=e60]:
+        - button "Try Again" [ref=e61]: Try Again
+        - button "Refresh Page" [ref=e63]
+      - paragraph [ref=e64]: If this problem persists, please contact support.
+  - alert [ref=e65]
+```

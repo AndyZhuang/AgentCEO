@@ -1,13 +1,21 @@
 // Create Stripe checkout session for subscription
 // POST /api/stripe/create-checkout
+// Rate limited: 10 requests per minute per IP/tenant
 
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/config";
-import { stripe, getPriceId } from "@/lib/stripe";
+import { stripe, createCheckoutSessionForTier } from "@/lib/stripe/client";
 import { prisma } from "@/lib/db";
+import { checkCheckoutRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
+  // Check rate limit first
+  const rateLimit = checkCheckoutRateLimit(request);
+  if (!rateLimit.allowed) {
+    return rateLimit.response;
+  }
+
   try {
     // Verify user is authenticated
     const session = await getServerSession(authOptions);
@@ -66,40 +74,26 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Get the price ID for the subscription
-    const priceId = getPriceId();
+    // Get tier from request body (default to PRO for backward compatibility)
+    const { tier: tierParam } = await request.json().catch(() => ({}));
+    const tier = (tierParam && ['BASIC', 'PRO', 'ENTERPRISE'].includes(tierParam)) ? tierParam : 'PRO';
 
     // Get the origin for success/cancel URLs
     const origin = request.headers.get("origin") || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const successUrl = `${origin}/dashboard?session_id={CHECKOUT_SESSION_ID}`;
+    const cancelUrl = `${origin}/dashboard?canceled=true`;
 
-    // Create checkout session
-    const checkoutSession = await stripe.checkout.sessions.create({
-      customer: customerId,
-      mode: "subscription",
-      payment_method_types: ["card"],
-      line_items: [
-        {
-          price: priceId,
-          quantity: 1,
-        },
-      ],
-      success_url: `${origin}/dashboard?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/dashboard?canceled=true`,
-      metadata: {
-        userId,
-        tenantId,
-      },
-      subscription_data: {
-        metadata: {
-          userId,
-          tenantId,
-        },
-      },
-    });
+    // Create checkout session for the specified tier
+    const { sessionUrl, sessionId } = await createCheckoutSessionForTier(
+      tier as 'BASIC' | 'PRO' | 'ENTERPRISE',
+      customerId,
+      successUrl,
+      cancelUrl
+    );
 
     return NextResponse.json({ 
-      url: checkoutSession.url,
-      sessionId: checkoutSession.id,
+      url: sessionUrl,
+      sessionId,
     });
   } catch (error) {
     console.error("Error creating checkout session:", error);
